@@ -8,7 +8,6 @@ data/*
 # If you commit them, the repo becomes unusable and GitHub will reject the push.
 
 # Outputs: regenerate, don't version.
-figures/
 results/
 *.npy
 *.npz
