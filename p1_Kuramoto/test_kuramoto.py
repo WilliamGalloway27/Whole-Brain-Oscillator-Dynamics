@@ -1,6 +1,6 @@
-"""Tests for project 1. These are the specification: make them pass.
+"""Tests for project 1. Each checks the code against a result known analytically.
 
-Run with:  python3 -m pytest test_kuramoto.py -v
+    python -m pytest test_kuramoto.py -v      (~2.5 min; the transition tests are slow)
 """
 
 import numpy as np
@@ -11,6 +11,7 @@ from kuramoto import (
     kuramoto_derivative,
     mean_field_r,
     order_parameter,
+    quantile_cauchy,
     sample_frequencies_cauchy,
     simulate,
 )
@@ -131,9 +132,10 @@ def test_simulate_is_converged_in_timestep():
 
 
 def test_simulate_reproduces_the_analytic_transition():
-    """THE RESULT. Measured r(K) must match sqrt(1 - K_c/K) above onset.
+    """Measured r(K) matches sqrt(1 - K_c/K) above onset, with random frequencies.
 
-    Slow (~1 min). Everything else is a warm-up for this.
+    The tolerance is loose (0.05) because a single random draw scatters r by
+    s.d. ~0.04; the quantile test below is the tight version.
     """
     gamma, N = 1.0, 3000
     K_c = critical_coupling_cauchy(gamma)
@@ -163,3 +165,29 @@ def test_simulate_onset_is_near_K_c():
     r_above = simulate(omega, K=1.6 * K_c, **kw)
     assert r_below < 0.15
     assert r_above > 0.5
+
+
+# --------------------------------------------------------------------------- #
+#  quantile sampling
+# --------------------------------------------------------------------------- #
+
+
+def test_quantile_cauchy_hits_the_intended_quantiles():
+    """Each frequency sits exactly at its quantile of the Cauchy CDF."""
+    gamma, N = 0.7, 50
+    omega = quantile_cauchy(N, gamma)
+    cdf = 0.5 + np.arctan(omega / gamma) / np.pi
+    assert cdf == pytest.approx((np.arange(N) + 0.5) / N)
+    assert omega == pytest.approx(-omega[::-1])          # symmetric about zero
+
+
+def test_simulate_matches_theory_with_quantile_sampling():
+    """THE RESULT. With sampling noise removed, agreement is ~25x tighter."""
+    gamma, N = 1.0, 800
+    K_c = critical_coupling_cauchy(gamma)
+    omega = quantile_cauchy(N, gamma)
+    for ratio in (1.5, 2.0, 3.5):
+        K = ratio * K_c
+        measured = simulate(omega, K=K, t_transient=60.0, t_measure=60.0,
+                            rng=np.random.default_rng(1))
+        assert measured == pytest.approx(mean_field_r(K, gamma), abs=0.002)

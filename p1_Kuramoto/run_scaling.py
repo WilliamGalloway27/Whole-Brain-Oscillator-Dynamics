@@ -6,7 +6,7 @@ r = sqrt(1 - K_c/K) by s.d. ~0.04 from one draw to the next. Worse, each draw's
 error is nearly the same at every K, because the same frequencies are used
 throughout a sweep. So a handful of draws produces whole curves shifted up or
 down together, which reads like a systematic finite-size effect. That is how
-the deviation in run_finite_size.py looked real, and it was not: over 300
+the deviation looked real, and it was not: over 300
 draws the mean deviation at N = 100 was +0.0007 +/- 0.0023.
 
 Sampling the Cauchy at N evenly spaced quantiles instead,
@@ -17,7 +17,7 @@ gives an empirical distribution that matches the target by construction. The
 draw-to-draw scatter is removed by design rather than averaged down, and what
 is left is the genuine finite-N error, which is tiny.
 
-Figure: figures/p1_scaling.png
+Figure: ../figures/p1_scaling.png
     (a) deviation from theory against K/K_c: each random draw as a faint line,
         quantile sampling at N = 100 and N = 800 on top
     (b) the spread of random draws at one coupling, with the quantile results
@@ -40,6 +40,7 @@ from kuramoto import (
     mean_field_r,
     critical_coupling_cauchy,
     sample_frequencies_cauchy,
+    quantile_cauchy,
 )
 
 GAMMA = 0.5
@@ -56,13 +57,7 @@ T_QUANTILE = 100.0               # quantile runs are cheap and precise, so they 
 
 BLUE, ORANGE, AQUA, RED = "#257de0", "#f47230", "#00b894", "#ec4647"
 MUTED = "#666666"
-FIGDIR = Path(__file__).resolve().parent / "figures"
-
-
-def quantile_cauchy(N, gamma):
-    """N deterministic Cauchy frequencies at evenly spaced quantiles."""
-    q = (np.arange(N) + 0.5) / N
-    return gamma * np.tan(np.pi * (q - 0.5))
+FIGDIR = Path(__file__).resolve().parent.parent / "figures"
 
 
 def deviation(omega, ratio, seed, t):
@@ -164,8 +159,8 @@ def main():
     corr = np.mean([np.corrcoef(random_curves[:, i], random_curves[:, j])[0, 1]
                     for i in range(len(K_RATIOS)) for j in range(i + 1, len(K_RATIOS))])
     print("\nThe range is the point of that column. A mean over 8 draws is not")
-    print("worth quoting: with s.d. ~0.05 and errors correlated across K it is the")
-    print("same trap as the 6-draw figure in run_finite_size.py.")
+    print("worth quoting: with s.d. ~0.04 and errors correlated across K, a")
+    print("handful of draws reads as a systematic offset when there is none.")
     print(f"\nRandom draws at K/K_c = {K_HIST}: mean {spread.mean():+.4f}, "
           f"s.d. {spread.std(ddof=1):.4f}, s.e.m. {spread.std(ddof=1) / np.sqrt(len(spread)):.4f}")
     print(f"Average correlation of a draw's error between two couplings: {corr:.2f}")
